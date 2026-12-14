@@ -1,0 +1,108 @@
+# layout.txt - where each box and line goes. Read by BuildClassDiagrams.java.
+#
+#   diagram NAME                    starts a new class diagram
+#   place CLASS x y [names-only]    top-left corner of the box (names-only: 160 wide, no members)
+#   connect FROM TO [x,y x,y ...]   draw the relation FROM -> TO from model.txt;
+#                                   x,y = points where the line bends (no spaces inside a point).
+#                                   The line goes straight from the box to the first bend and
+#                                   from the last bend to the other box.
+#                                   No bends: a straight line, if the boxes are one above the
+#                                   other or side by side.
+#   note x y TEXT [-> CLASS]        a note; \n = new line; "-> CLASS" ties it to a box
+#
+# x grows to the right, y grows downwards. build.sh prints the real size of every box,
+# so you can move boxes here if two of them come too close.
+
+# ======================================================================
+# 1. Every class, names only, with the relations between them
+# ======================================================================
+diagram Class_Overview
+place main_py 900 40 names-only
+place image_splitter_py 560 160 names-only
+place BlendingApp 900 160 names-only
+place Configurator 40 340 names-only
+place MaskGenerator 240 340 names-only
+place ImageSplitter 440 340 names-only
+place ScreenSimulator 640 340 names-only
+place ImageOutput 1100 340 names-only
+place PatternOutput 1300 340 names-only
+place TunerOutput 1500 340 names-only
+place Projector 340 520 names-only
+place ProjectorOutput 1300 520 names-only
+place projector_py 340 640 names-only
+
+connect main_py BlendingApp 940,120
+connect BlendingApp main_py 1020,120
+connect BlendingApp image_splitter_py
+
+connect BlendingApp Configurator 905,230 120,230
+connect BlendingApp MaskGenerator 915,245 320,245
+connect BlendingApp ImageSplitter 925,260 520,260
+connect BlendingApp ScreenSimulator 935,275 720,275
+connect BlendingApp Projector 1000,535
+connect BlendingApp ImageOutput 1025,260 1180,260
+connect BlendingApp PatternOutput 1040,245 1380,245
+connect BlendingApp TunerOutput 1055,230 1580,230
+
+connect Configurator Projector 120,470 355,470
+connect MaskGenerator Projector 320,430 390,430
+connect ImageSplitter Projector 520,430 450,430
+connect ScreenSimulator Projector 720,470 485,470
+connect Projector projector_py
+
+connect ImageOutput ProjectorOutput 1180,535
+connect PatternOutput ProjectorOutput
+connect TunerOutput ProjectorOutput 1580,535
+
+note 600 640 Names only. <<module>> boxes hold the functions that are\nnot inside a class (main.py, projector.py, image_splitter.py).\nTunerOutput also uses MaskGenerator: see Class_AppOutput.
+
+# ======================================================================
+# 2. The geometry and image calculation, with all attributes and operations
+#    (configurator.py, projector.py, mask_generator.py, image_splitter.py)
+# ======================================================================
+diagram Class_Geometry
+place Configurator 40 40
+place MaskGenerator 520 40
+place ImageSplitter 1290 40
+place ScreenSimulator 1290 220
+place Projector 520 520
+place projector_py 520 920
+
+connect Configurator Projector 200,600
+connect MaskGenerator Projector
+connect ImageSplitter Projector 1240,90 1240,640
+connect ScreenSimulator Projector 1260,280 1260,700
+connect Projector projector_py
+
+note 40 700 Configurator rebuilds both projectors from\nthe "measured" block of config.json\n(position, resolution, throw ratio). -> Configurator
+
+# ======================================================================
+# 3. The program itself and what is shown on the projector, with all members
+#    (main.py, output.py)
+# ======================================================================
+diagram Class_AppOutput
+place main_py 40 40
+place ProjectorOutput 1000 40
+place ImageOutput 300 380
+place PatternOutput 950 405
+place TunerOutput 1480 380
+place BlendingApp 40 700
+place MaskGenerator 1900 700 names-only
+place image_splitter_py 40 1000
+
+connect main_py BlendingApp 100,500
+connect BlendingApp main_py 200,500
+connect BlendingApp image_splitter_py
+
+connect BlendingApp ImageOutput 380,600
+connect BlendingApp PatternOutput 1150,760
+connect BlendingApp TunerOutput 1600,800
+
+connect ImageOutput ProjectorOutput 480,135
+connect PatternOutput ProjectorOutput 1150,300
+connect TunerOutput ProjectorOutput 1745,135
+
+connect TunerOutput MaskGenerator 1930,600
+
+note 1550 40 run() is abstract: every child class\ndecides what it shows on the projector. -> ProjectorOutput
+note 700 1000 BlendingApp is in main.py: main() makes it.\nIt calls save_mask() from main.py and\napply_mask() from image_splitter.py.

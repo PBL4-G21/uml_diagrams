@@ -1,0 +1,159 @@
+# model.txt - what is in each class of the PBL4 G2 program, and how the classes are related.
+# Read by BuildClassDiagrams.java. Written from our own code (main.py, configurator.py,
+# projector.py, mask_generator.py, image_splitter.py, output.py).
+#
+# A class:
+#   class NAME [abstract] [<<stereotype>>]
+#     attr [static] VIS name : type = start value
+#     op   [static] [abstract] VIS name(param : type, ...) : return type
+#   VIS is + (public) or - (private: Python names that start with _)
+#
+# Functions that are not inside a class (module-level functions) are put into a
+# <<module>> box named after their file, e.g. main_py for main.py.
+#
+# Relations (after all classes):
+#   association FROM TO role multiplicity   FROM keeps TO in an attribute called role
+#   inherits    CHILD PARENT                CHILD is a subclass of PARENT
+#   creates     FROM TO                     FROM makes a TO object inside a method
+#   uses        FROM TO                     FROM calls TO (static method or function)
+
+# ---------- main.py ----------
+class main_py <<module>>
+  attr static + ORIGINAL : str = "images/original/panorama_lake.jpg"
+  op static + save_mask(path : str, mask : ndarray) : None
+  op static + build_parser() : ArgumentParser
+  op static + main(argv : list) : int
+
+class BlendingApp
+  attr + output_dir : str = "images"
+  op + __init__(config_path : str, output_dir : str) : None
+  op + make_folders() : dict
+  op static + read_image(path : str) : ndarray
+  op + prepare(image_path : str, overlap_px : int, geometry : bool) : int
+  op + pattern(side : str, offset_x : int, save_path : str) : int
+  op + tune(side : str, image_path : str, offset_x : int) : int
+  op + show(side : str, offset_x : int, what : str, image_path : str) : int
+
+# ---------- configurator.py ----------
+class Configurator
+  attr + path : str = "config.json"
+  attr + data : dict = {}
+  op + __init__(path : str) : None
+  op + load() : dict
+  op + update_json() : None
+  op + update_projectors() : None
+  op + projectors() : list
+  op + resolution() : tuple
+  op + overlap_px() : int
+  op + gamma() : float
+  op + save_tuning(overlap_px : int, gamma : float) : dict
+
+# ---------- projector.py ----------
+class projector_py <<module>>
+  op static + intersect_ray_plane(origins : ndarray, directions : ndarray, plane_point : ndarray, plane_normal : ndarray) : ndarray
+
+class Projector
+  attr + name : str = ""
+  attr + position : ndarray = None
+  attr + width : int = 0
+  attr + height : int = 0
+  attr + throw_ratio : float = 0.0
+  attr - _focal : float = 1.0
+  attr - _pixel_pitch : float = 0.0
+  op + __init__(name : str, position : list, resolution : list, throw_ratio : float) : None
+  op + distance() : float
+  op + pixel_rays() : ndarray
+  op + screen_points() : ndarray
+  op + screen_to_pixel(points : ndarray) : tuple
+  op + footprint() : tuple
+  op + __repr__() : str
+
+# ---------- mask_generator.py ----------
+class MaskGenerator
+  attr static + TYPE_STEP : str = "A"
+  attr static + TYPE_SMOOTH : str = "B"
+  attr + gamma : float = 1.0
+  op + __init__(projectors : list, gamma : float) : None
+  op + generate(mask_type : str) : dict
+  op - _step_alpha(proj : Projector, points : ndarray) : ndarray
+  op - _smooth_alpha(proj : Projector, points : ndarray) : ndarray
+  op static - _is_lit_by(proj : Projector, points : ndarray) : ndarray
+  op static - _edge_distance(proj : Projector, points : ndarray) : ndarray
+  op + apply_gamma(alpha : ndarray) : ndarray
+  op static + from_overlap_pixels(width : int, height : int, overlap_px : int, gamma : float) : dict
+
+# ---------- image_splitter.py ----------
+class image_splitter_py <<module>>
+  op static + apply_mask(image : ndarray, mask : ndarray) : ndarray
+
+class ImageSplitter
+  attr + screen_rect : tuple = None
+  op + __init__(projectors : list) : None
+  op + split(source : ndarray) : dict
+  op static + split_by_overlap(source : ndarray, width : int, height : int, overlap_px : int) : dict
+
+class ScreenSimulator
+  attr + gamma : float = 1.0
+  attr + ppm : float = 800.0
+  op + __init__(projectors : list, gamma : float, pixels_per_m : float) : None
+  op + render(outputs : dict) : ndarray
+  op static + render_measured(outputs : dict, overlap_px : int, gamma : float) : ndarray
+
+# ---------- output.py ----------
+class ProjectorOutput abstract
+  attr + side : str = "left"
+  attr + offset_x : int = 0
+  attr + offset_y : int = 0
+  attr + window_name : str = ""
+  op + __init__(side : str, offset_x : int, offset_y : int) : None
+  op + open_window() : None
+  op + show_frame(image : ndarray) : None
+  op + wait_key(ms : int) : int
+  op + close_window() : None
+  op abstract + run() : object
+
+class ImageOutput
+  attr + image : ndarray = None
+  op + __init__(side : str, image : ndarray, offset_x : int) : None
+  op + run() : int
+
+class PatternOutput
+  attr static + __test__ : bool = False
+  attr + width : int = 0
+  attr + height : int = 0
+  op + __init__(side : str, width : int, height : int, offset_x : int) : None
+  op + make() : ndarray
+  op + run() : int
+
+class TunerOutput
+  attr + part : ndarray = None
+  attr + overlap_px : int = 0
+  attr + gamma : float = 2.2
+  op + __init__(side : str, part : ndarray, overlap_px : int, gamma : float, offset_x : int) : None
+  op + frame() : ndarray
+  op + run() : tuple
+
+# ---------- relations ----------
+association BlendingApp Configurator config 1
+association BlendingApp Projector projectors 2
+association MaskGenerator Projector projectors 2..*
+association ImageSplitter Projector projectors 1..*
+association ScreenSimulator Projector projectors 1..*
+
+inherits ImageOutput ProjectorOutput
+inherits PatternOutput ProjectorOutput
+inherits TunerOutput ProjectorOutput
+
+creates main_py BlendingApp
+creates Configurator Projector
+creates BlendingApp MaskGenerator
+creates BlendingApp ImageSplitter
+creates BlendingApp ScreenSimulator
+creates BlendingApp ImageOutput
+creates BlendingApp PatternOutput
+creates BlendingApp TunerOutput
+
+uses BlendingApp main_py
+uses BlendingApp image_splitter_py
+uses Projector projector_py
+uses TunerOutput MaskGenerator
