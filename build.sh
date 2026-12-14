@@ -1,14 +1,16 @@
 #!/bin/sh
-# build.sh - make the PBL4 G2 class diagrams.
+# build.sh - make the PBL4 G2 UML diagrams.
 #
 #   sh build.sh
 #
-# Reads model.txt and layout.txt, writes PBL4_G2_ClassDiagram.asta and one PNG per
-# diagram (Class_Overview.png, Class_Geometry.png, Class_AppOutput.png) into this folder.
+# 1. BuildClassDiagrams.java reads model.txt and layout.txt and makes the class diagrams.
+# 2. BuildOtherDiagrams.java adds the use case, activity and deployment diagrams
+#    (usecase.txt, activity.txt, deployment.txt) to the same file.
+# Writes PBL4_G2_ClassDiagram.asta and one PNG per diagram into this folder.
 #
 # Needs: macOS, astah professional in /Applications, Java 17 or newer.
-# Running it again replaces the .asta file: edit model.txt / layout.txt, not the
-# diagrams in astah, or your changes in astah are lost.
+# Running it again replaces the .asta file: edit the .txt files, not the diagrams
+# in astah, or your changes in astah are lost.
 
 cd "$(dirname "$0")" || exit 1
 
@@ -35,12 +37,20 @@ fi
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
-echo "building $OUT ..."
-java -cp "$JARS/astah-api.jar:$JARS/astah-pro.jar" BuildClassDiagrams.java \
-     model.txt layout.txt "$TMP/$OUT" 2>&1 | grep -v "INFO"
+CP="$JARS/astah-api.jar:$JARS/astah-pro.jar"
 
+echo "building the class diagrams ..."
+java -cp "$CP" BuildClassDiagrams.java model.txt layout.txt "$TMP/$OUT" 2>&1 | grep -v "INFO"
 if [ ! -f "$TMP/$OUT" ]; then
     echo "error: no .asta file was made, see the message above" >&2
+    exit 1
+fi
+
+echo "adding the use case, activity and deployment diagrams ..."
+cp "$TMP/$OUT" "$TMP/before.asta"
+java -cp "$CP" BuildOtherDiagrams.java usecase.txt activity.txt deployment.txt "$TMP/$OUT" 2>&1 | grep -v "INFO"
+if cmp -s "$TMP/$OUT" "$TMP/before.asta"; then
+    echo "error: the other diagrams were not added, see the message above" >&2
     exit 1
 fi
 cp "$TMP/$OUT" .

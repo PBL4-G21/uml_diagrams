@@ -1,0 +1,56 @@
+# activity.txt - the activity diagram. Read by BuildOtherDiagrams.java.
+#
+#   diagram NAME
+#   lane x y width height TITLE     a box with a title around part of the flow (top-left corner)
+#   start ID x y                    initial node   (x y = centre)
+#   end ID x y                      final node     (x y = centre)
+#   action ID x y TEXT              an action      (x y = centre)
+#   decision ID x y                 a decision / merge diamond (x y = centre)
+#   fork ID x y width               a fork bar     (x y = centre)
+#   join ID x y width               a join bar     (x y = centre)
+#   flow A B [x,y ...] [: GUARD]    arrow from A to B; x,y = corners; ": GUARD" = condition
+#   note x y TEXT [-> ID]           \n = new line; "-> ID" ties the note to an element
+
+diagram Activity_ShowBlendedImage
+
+lane 100 500 380 270 Left laptop and left projector
+lane 520 500 380 270 Right laptop and right projector
+
+start start 500 40
+action load 500 100 Load config.json and the source image
+decision readable 500 165
+end failed 760 165
+action split 500 235 Split the image into the left and right parts
+action masks 500 305 Build the blending mask for each projector
+action apply 500 375 Apply each mask and save the blended images
+fork both 500 445 700
+
+action openL 290 570 Open a full-screen window on the left projector
+action showL 290 640 Show the left blended image
+action closeL 290 710 Close the window when a key is pressed
+
+action openR 710 570 Open a full-screen window on the right projector
+action showR 710 640 Show the right blended image
+action closeR 710 710 Close the window when a key is pressed
+
+join done 500 800 700
+end finish 500 860
+
+flow start load
+flow load readable
+flow readable failed : cannot read the image
+flow readable split : image read
+flow split masks
+flow masks apply
+flow apply both
+flow both openL
+flow both openR
+flow openL showL
+flow showL closeL
+flow openR showR
+flow showR closeR
+flow closeL done
+flow closeR done
+flow done finish
+
+note 720 230 overlap_px set in config.json: split and mask by the\nmeasured overlap in pixels.\n--geometry: use ray tracing with the Projector model. -> split

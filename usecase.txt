@@ -1,0 +1,40 @@
+# usecase.txt - the use case diagram. Read by BuildOtherDiagrams.java.
+#
+#   diagram NAME
+#   boundary x y width height TITLE   the system box (top-left corner)
+#   actor ID x y NAME                 a person (top-left corner)
+#   case ID x y NAME                  a use case (x y = centre of the oval)
+#   link ACTOR CASE                   the actor takes part in the use case
+#   include A B                       A always includes B
+#   extend A B                        A is an optional addition to B
+#   note x y TEXT [-> ID]             \n = new line; "-> ID" ties the note to an element
+
+diagram UseCase
+boundary 240 40 900 640 Multi-projector blending system (one laptop per projector)
+
+actor operator 90 290 Operator
+
+case pattern 520 120 Show the ruler pattern on each projector
+case measure 520 210 Enter the room measurements in config.json
+case prepare 520 300 Prepare the blended images
+case show 520 420 Show the image full screen on each projector
+case tune 520 540 Fine-tune overlap and gamma
+
+case split 920 200 Split the image
+case masks 920 270 Build the blending masks
+case apply 920 340 Apply the masks
+case preview 920 410 Make the before/after preview
+
+link operator pattern
+link operator measure
+link operator prepare
+link operator show
+link operator tune
+
+include prepare split
+include prepare masks
+include prepare apply
+include prepare preview
+extend tune show
+
+note 760 510 Only when a bright or dark band\nis still visible on the screen. -> tune

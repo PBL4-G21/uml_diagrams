@@ -1,17 +1,18 @@
-# PBL4 G2 – UML Class Diagrams
+# PBL4 G2 – UML Diagrams
 
-UML class diagrams of the **PBL4 G2 two-projector alpha blending** program.
+UML diagrams of the **PBL4 G2 two-projector alpha blending** program: class diagrams, a use case diagram, an activity diagram and a deployment diagram.
 
-The program drives two projectors that light one flat screen and overlap in the middle. It builds a blending mask for each projector so the overlap strip has the same brightness as the rest of the image. This repository describes the program's classes and how they work together.
+The program drives two projectors that light one flat screen and overlap in the middle. It builds a blending mask for each projector so the overlap strip has the same brightness as the rest of the image. This repository describes the program's classes, what the operator does with it, how an image goes from the file to the projectors, and which software runs on which machine.
 
-The diagrams are not drawn by hand. They are **generated** from two text files with the astah API, so the drawings always match the descriptions and can be rebuilt at any time with one command.
+The diagrams are not drawn by hand. They are **generated** from text files with the astah API, so the drawings always match the descriptions and can be rebuilt at any time with one command.
 
 ## Contents
 
 - [Files](#files)
 - [How to build the diagrams](#how-to-build-the-diagrams)
 - [How the diagrams are made](#how-the-diagrams-are-made)
-- [The diagrams](#the-diagrams)
+- [Class diagrams](#class-diagrams)
+- [Use case, activity and deployment diagrams](#use-case-activity-and-deployment-diagrams)
 - [How to read the notation](#how-to-read-the-notation)
 - [Classes and their roles](#classes-and-their-roles)
 - [Changing the diagrams](#changing-the-diagrams)
@@ -22,10 +23,15 @@ The diagrams are not drawn by hand. They are **generated** from two text files w
 | --- | --- |
 | `model.txt` | **What** is drawn: every class with its attributes and operations, and the relations between classes |
 | `layout.txt` | **Where** it is drawn: one block per diagram, the position of every box and the bend points of every line |
-| `BuildClassDiagrams.java` | Reads `model.txt` and `layout.txt` and creates the astah project with the astah API |
-| `build.sh` | Runs the Java program and exports one PNG per diagram |
-| `PBL4_G2_ClassDiagram.asta` | Generated astah project (open it in astah) |
-| `Class_Overview.png`, `Class_Geometry.png`, `Class_AppOutput.png` | Generated pictures of the three diagrams |
+| `usecase.txt` | The use case diagram: actor, use cases, includes and extends |
+| `activity.txt` | The activity diagram: actions, decisions, fork and join, flows |
+| `deployment.txt` | The deployment diagram: machines, software and files, connections |
+| `BuildClassDiagrams.java` | Reads `model.txt` and `layout.txt` and creates the astah project with the class diagrams |
+| `BuildOtherDiagrams.java` | Opens that project and adds the use case, activity and deployment diagrams |
+| `build.sh` | Runs both Java programs and exports one PNG per diagram |
+| `PBL4_G2_ClassDiagram.asta` | Generated astah project with all diagrams (open it in astah) |
+| `Class_Overview.png`, `Class_Geometry.png`, `Class_AppOutput.png` | Generated pictures of the three class diagrams |
+| `UseCase.png`, `Activity_ShowBlendedImage.png`, `Deployment.png` | Generated pictures of the other diagrams |
 
 ## How to build the diagrams
 
@@ -44,8 +50,9 @@ sh build.sh
 The script:
 
 1. checks that astah and Java are installed,
-2. runs `BuildClassDiagrams.java` with the astah API, which creates `PBL4_G2_ClassDiagram.asta`,
-3. exports every diagram as a PNG with astah's command-line tool.
+2. runs `BuildClassDiagrams.java` with the astah API, which creates `PBL4_G2_ClassDiagram.asta` with the class diagrams,
+3. runs `BuildOtherDiagrams.java`, which opens the same file and adds the use case, activity and deployment diagrams,
+4. exports every diagram as a PNG with astah's command-line tool.
 
 While it runs, it prints the real position and size of every box, for example:
 
@@ -74,7 +81,7 @@ our Python code ──(read and written down)──► model.txt ─┐
 5. **BuildClassDiagrams.java** creates the classes first (so every class can be used as a type), then the members and relations, then each diagram. It computes where each line meets a box from the bend points, so `layout.txt` only lists the corners.
 6. **build.sh** saves the project and exports the pictures.
 
-## The diagrams
+## Class diagrams
 
 ### 1. Class_Overview – the whole program
 
@@ -112,6 +119,48 @@ The program's entry point and everything shown full screen, with all attributes 
   - **PatternOutput** – the ruler pattern for measuring the overlap,
   - **TunerOutput** – live sliders for the overlap and gamma; it uses **MaskGenerator** to recompute the mask while the sliders move.
 
+## Use case, activity and deployment diagrams
+
+These three diagrams are made by `BuildOtherDiagrams.java` from `usecase.txt`, `activity.txt` and `deployment.txt`, in the same way as the class diagrams: each text file lists the elements with their positions, and the program draws them.
+
+### UseCase – what the operator does with the system
+
+![UseCase](UseCase.png)
+
+The **Operator** is the only actor. The box is the whole multi-projector blending system (one laptop per projector). The use cases follow the steps in the room:
+
+- **Show the ruler pattern on each projector** (`pattern`) – to line up the projectors and read the overlap in pixels.
+- **Enter the room measurements in config.json** – resolution, distance between the lenses, image width, distance to the screen, and the overlap.
+- **Prepare the blended images** (`prepare`). It always includes four steps: **Split the image**, **Build the blending masks**, **Apply the masks** and **Make the before/after preview**.
+- **Show the image full screen on each projector** (`show`) – the original image (with the bright band) or the blended one.
+- **Fine-tune overlap and gamma** (`tune`) – an `<<extend>>` of showing the image: it is only needed when a bright or dark band is still visible.
+
+### Activity_ShowBlendedImage – from the image file to the projectors
+
+![Activity_ShowBlendedImage](Activity_ShowBlendedImage.png)
+
+The flow of one image through the program:
+
+1. Load `config.json` and the source image. If the image cannot be read, the program stops.
+2. Split the image into the left and right parts.
+3. Build the blending mask for each projector.
+4. Apply each mask and save the blended images.
+5. **Fork:** the two sides now run in parallel, each on its own laptop and projector (the two boxes). Each side opens a full-screen window on its projector, shows its blended image and closes the window when a key is pressed.
+6. **Join:** the work is finished when both sides are done.
+
+The note explains the two ways of splitting and masking: with the overlap in pixels measured in the room (`overlap_px` in `config.json`), or with ray tracing through the Projector model (`--geometry`).
+
+### Deployment – which software runs on which machine
+
+![Deployment](Deployment.png)
+
+- **MacBook A (left)** and **MacBook B (right)** (`<<device>>`) each run the same software: **Python 3 with opencv-python and numpy** (`<<executionEnvironment>>`) with the six program files (`main.py`, `configurator.py`, `projector.py`, `mask_generator.py`, `image_splitter.py`, `output.py`). Each laptop also has its own `config.json` with the same values and an `images/` folder.
+- Each laptop is connected to **its projector** with a video cable as an extended display. MacBook A runs the `--side left` commands, MacBook B the `--side right` commands.
+- Both projectors light the **screen**, where the two images overlap in the middle.
+- The laptops are **not connected to each other**: the same `config.json` values are entered on both.
+
+The astah API has no editor for deployment diagrams, so this diagram is drawn on a class diagram with nodes (`<<device>>`, `<<executionEnvironment>>`) and artifacts.
+
 ## How to read the notation
 
 | Drawing | Meaning | Example |
@@ -146,7 +195,7 @@ The program's entry point and everything shown full screen, with all attributes 
 
 ## Changing the diagrams
 
-Always change `model.txt` or `layout.txt` and run `sh build.sh` again. Changes made directly in astah are lost the next time the build runs.
+Always change the `.txt` files and run `sh build.sh` again. Changes made directly in astah are lost the next time the build runs.
 
 ### model.txt
 
@@ -175,3 +224,25 @@ note x y TEXT [-> CLASS]        a note; \n starts a new line; "-> CLASS" ties it
 ```
 
 `x` grows to the right and `y` grows downwards. The line goes straight from the box to the first corner and from the last corner to the other box, so a corner like `480,135` makes a line leave one box, turn at (480, 135) and enter the other box at a right angle. Without corners, the line is straight when the two boxes are above each other or side by side.
+
+### usecase.txt, activity.txt, deployment.txt
+
+Each file explains its own lines in the comment at the top. In short:
+
+```
+# usecase.txt
+boundary x y width height TITLE      actor ID x y NAME          case ID x y NAME
+link ACTOR CASE                      include A B                extend A B
+
+# activity.txt
+lane x y width height TITLE          start ID x y               end ID x y
+action ID x y TEXT                   decision ID x y            fork ID x y width
+join ID x y width                    flow A B [x,y ...] [: GUARD]
+
+# deployment.txt
+device ID x y width height NAME      node ID x y width height NAME
+env ID PARENT x y width height NAME  artifact ID PARENT x y NAME
+link A B LABEL
+```
+
+In `usecase.txt` and `activity.txt`, `x y` of use cases and activity nodes is the **centre**; everything else uses the top-left corner. Every file also accepts `note x y TEXT [-> ID]`.

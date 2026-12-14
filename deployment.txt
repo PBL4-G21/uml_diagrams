@@ -1,0 +1,45 @@
+# deployment.txt - the deployment diagram: which software runs on which machine.
+# Read by BuildOtherDiagrams.java.
+#
+#   diagram NAME
+#   device ID x y width height NAME          a machine, <<device>> (top-left corner)
+#   node ID x y width height NAME            a thing with no software on it
+#   env ID PARENT x y width height NAME      software platform inside PARENT, <<executionEnvironment>>
+#   artifact ID PARENT x y NAME              a file inside PARENT
+#   link A B LABEL                           a connection between two machines
+#   note x y TEXT [-> ID]                    \n = new line; "-> ID" ties the note to an element
+
+diagram Deployment
+
+device macA 40 40 520 440 MacBook A (left)
+env pyA macA 60 90 480 230 Python 3 (opencv-python, numpy)
+artifact mainA pyA 80 140 main.py
+artifact confA pyA 300 140 configurator.py
+artifact projA pyA 80 200 projector.py
+artifact maskA pyA 300 200 mask_generator.py
+artifact splitA pyA 80 260 image_splitter.py
+artifact outA pyA 300 260 output.py
+artifact jsonA macA 80 350 config.json
+artifact imgA macA 300 350 images/
+
+device macB 640 40 520 440 MacBook B (right)
+env pyB macB 660 90 480 230 Python 3 (opencv-python, numpy)
+artifact mainB pyB 680 140 main.py
+artifact confB pyB 900 140 configurator.py
+artifact projB pyB 680 200 projector.py
+artifact maskB pyB 900 200 mask_generator.py
+artifact splitB pyB 680 260 image_splitter.py
+artifact outB pyB 900 260 output.py
+artifact jsonB macB 680 350 config.json
+artifact imgB macB 900 350 images/
+
+device projL 140 580 220 70 Projector (left)
+device projR 740 580 220 70 Projector (right)
+node screen 300 760 500 70 Screen (the two images overlap in the middle)
+
+link macA projL video cable (extended display)
+link macB projR video cable (extended display)
+link projL screen light
+link projR screen light
+
+note 1220 60 Both laptops have the same program\nand the same config.json values.\n\nMacBook A: pattern / tune / show --side left\nMacBook B: pattern / tune / show --side right\nEach laptop runs prepare to make its images.\n\nThe laptops are not connected to each other.
