@@ -20,6 +20,7 @@ diagram Class_Overview
 place main_py 900 40 names-only
 place image_splitter_py 560 160 names-only
 place BlendingApp 900 160 names-only
+place blending_app_py 1200 160 names-only
 place Configurator 40 340 names-only
 place MaskGenerator 240 340 names-only
 place ImageSplitter 440 340 names-only
@@ -31,8 +32,8 @@ place Projector 440 520 names-only
 place ProjectorOutput 1300 520 names-only
 place projector_py 440 640 names-only
 
-connect main_py BlendingApp 940,120
-connect BlendingApp main_py 1020,120
+connect main_py BlendingApp
+connect BlendingApp blending_app_py
 connect BlendingApp image_splitter_py
 
 connect BlendingApp Configurator 905,230 120,230
@@ -54,7 +55,7 @@ connect ImageOutput ProjectorOutput 1180,535
 connect PatternOutput ProjectorOutput
 connect TunerOutput ProjectorOutput 1580,535
 
-note 700 640 Names only. <<module>> boxes hold the functions that are\nnot inside a class (main.py, projector.py, image_splitter.py).\nTunerOutput also uses MaskGenerator: see Class_AppOutput.
+note 700 640 Names only. <<module>> boxes hold the functions that are\nnot inside a class (main.py, blending_app.py, projector.py, image_splitter.py).\nTunerOutput also uses MaskGenerator: see Class_AppOutput.
 
 # ======================================================================
 # 2. The geometry and image calculation, with all attributes and operations
@@ -89,9 +90,10 @@ place TunerOutput 1480 380
 place BlendingApp 40 700
 place MaskGenerator 1900 700 names-only
 place image_splitter_py 40 1000
+place blending_app_py 520 1000
 
-connect main_py BlendingApp 100,500
-connect BlendingApp main_py 200,500
+connect main_py BlendingApp
+connect BlendingApp blending_app_py 400,1020
 connect BlendingApp image_splitter_py
 
 connect BlendingApp ImageOutput 380,600
@@ -105,4 +107,4 @@ connect TunerOutput ProjectorOutput 1745,135
 connect TunerOutput MaskGenerator 1930,600
 
 note 1550 40 run() is abstract: every child class\ndecides what it shows on the projector. -> ProjectorOutput
-note 700 1000 BlendingApp is in main.py: main() makes it.\nIt calls save_mask() from main.py and\napply_mask() from image_splitter.py.
+note 1000 1000 BlendingApp is in pbl4_g2/blending_app.py; main() in main.py makes it.\nIt calls save_mask() from the same file and\napply_mask() from image_splitter.py.

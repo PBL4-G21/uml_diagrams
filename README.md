@@ -71,13 +71,13 @@ These numbers help when boxes or lines in `layout.txt` need to be moved. If asta
 ## How the diagrams are made
 
 ```
-our Python code ──(read and written down)──► model.txt ─┐
-                                                         ├─► BuildClassDiagrams.java ─► .asta ─► PNG
-                    (box positions, lines) ─► layout.txt ┘        (astah API)            (astah-command)
+first version of our code ──(read and written down)──► model.txt ─┐
+                                                                   ├─► BuildClassDiagrams.java ─► .asta ─┬─► PNG (astah-command)
+                              (box positions, lines) ─► layout.txt ┘        (astah API)                  └─► M+ ─► Python skeleton (pbl4_g2/)
 ```
 
-1. **model.txt was written from the source code.** Every class in `main.py`, `configurator.py`, `projector.py`, `mask_generator.py`, `image_splitter.py` and `output.py` was read, and its attributes (with their starting values) and operations (with parameter and return types) were listed. Each attribute has a starting value and each class has `__init__`, as in the code.
-2. **Functions outside classes** (for example `save_mask()` in `main.py`) have no class in Python. They are drawn as boxes with the stereotype `<<module>>`, named after their file: `main_py`, `projector_py`, `image_splitter_py`.
+1. **model.txt was written from the first version of the code.** Every class was read, and its attributes (with their starting values) and operations (with parameter and return types) were listed. Each attribute has a starting value and each class has `__init__`. The code in `image_blending_pbl4` is now generated from this model with M+ (see [Generating Python code with M+](#generating-python-code-with-m)), so the model is the starting point and the code follows it.
+2. **Functions outside classes** (for example `save_mask()` in `pbl4_g2/blending_app.py`) have no class in Python. They are drawn as boxes with the stereotype `<<module>>`, named after their file: `main_py`, `blending_app_py`, `projector_py`, `image_splitter_py`.
 3. **Relations were taken from how the code uses other classes**: an object kept in an attribute is an association, a subclass is a generalization, an object made inside a method is a `<<create>>` dependency, and a call to a static method or module function is a `<<use>>` dependency.
 4. **layout.txt places the boxes and routes the lines.** All lines are drawn with right angles, and the routes were adjusted so that lines do not cross each other or run through other boxes. Where several lines meet one class, each one enters from its own side or point.
 5. **BuildClassDiagrams.java** creates the classes first (so every class can be used as a type), then the members and relations, then each diagram. It computes where each line meets a box from the bend points, so `layout.txt` only lists the corners.
@@ -91,7 +91,7 @@ our Python code ──(read and written down)──► model.txt ─┐
 
 Every class, with names only, and the main relations between them. It shows the structure of the program at one glance:
 
-- `main_py` (the `main()` function) creates **BlendingApp**, the application object.
+- `main_py` (the `main()` function in `main.py`) creates **BlendingApp**, the application object.
 - **BlendingApp** keeps one **Configurator** and two **Projector** objects, and creates the calculation objects (**MaskGenerator**, **ImageSplitter**, **ScreenSimulator**) and the output objects (**ImageOutput**, **PatternOutput**, **TunerOutput**) when a command needs them.
 - Everything on the calculation side uses **Projector**, the model of one projector.
 - The three output classes are subclasses of **ProjectorOutput**.
@@ -100,7 +100,7 @@ Every class, with names only, and the main relations between them. It shows the 
 
 ![Class_Geometry](Class_Geometry.png)
 
-The classes that turn one source image into two blended projector images, with all attributes and operations (`configurator.py`, `projector.py`, `mask_generator.py`, `image_splitter.py`).
+The classes that turn one source image into two blended projector images, with all attributes and operations (`configurator.py`, `projector.py`, `mask_generator.py`, `image_splitter.py`, `screen_simulator.py` in `pbl4_g2/`).
 
 - **Configurator** reads `config.json`, rebuilds both projectors from the measured room values and creates the **Projector** objects.
 - **Projector** is the centre of the calculation: a pinhole model of one projector. It converts a pixel to a point on the screen (forward ray tracing) and a screen point back to a pixel (inverse ray tracing). The ray–plane intersection it uses is the function `intersect_ray_plane()` in `projector_py`.
@@ -112,10 +112,10 @@ The classes that turn one source image into two blended projector images, with a
 
 ![Class_AppOutput](Class_AppOutput.png)
 
-The program's entry point and everything shown full screen, with all attributes and operations (`main.py`, `output.py`).
+The program's entry point and everything shown full screen, with all attributes and operations (`main.py`, and `blending_app.py`, `projector_output.py`, `image_output.py`, `pattern_output.py`, `tuner_output.py` in `pbl4_g2/`).
 
-- **main_py** holds `main()`, `build_parser()`, `save_mask()` and the default image path `ORIGINAL`. `main()` creates **BlendingApp**, which has one operation per command: `prepare`, `pattern`, `tune`, `show`.
-- **BlendingApp** also uses `apply_mask()` from **image_splitter_py** to multiply each image by its mask.
+- **main_py** holds `main()`, `build_parser()` and the default image path `ORIGINAL`. `main()` creates **BlendingApp**, which has one operation per command: `prepare`, `pattern`, `tune`, `show`.
+- **BlendingApp** uses `save_mask()` from **blending_app_py** (its own file) to write the masks, and `apply_mask()` from **image_splitter_py** to multiply each image by its mask.
 - **ProjectorOutput** is the abstract parent class (name and `run()` in *italics*). It owns the full-screen window on one projector: open, show a frame, wait for a key, close. `run()` is abstract, so each child class decides what to show:
   - **ImageOutput** – the final blended image,
   - **PatternOutput** – the ruler pattern for measuring the overlap,
@@ -172,7 +172,7 @@ Both laptops run the same calls, the left one with `side = left` and the right o
 
 ![Deployment](Deployment.png)
 
-- **MacBook A (left)** and **MacBook B (right)** (`<<device>>`) each run the same software: **Python 3 with opencv-python and numpy** (`<<executionEnvironment>>`) with the six program files (`main.py`, `configurator.py`, `projector.py`, `mask_generator.py`, `image_splitter.py`, `output.py`). Each laptop also has its own `config.json` with the same values and an `images/` folder.
+- **MacBook A (left)** and **MacBook B (right)** (`<<device>>`) each run the same software: **Python 3 with opencv-python and numpy** (`<<executionEnvironment>>`) with the program: `main.py` and the `pbl4_g2/` package (one file per class, generated with M+). Each laptop also has its own `config.json` with the same values and an `images/` folder.
 - Each laptop is connected to **its projector** with a video cable as an extended display. MacBook A runs the `--side left` commands, MacBook B the `--side right` commands.
 - Both projectors light the **screen**, where the two images overlap in the middle.
 - The laptops are **not connected to each other**: the same `config.json` values are entered on both.
@@ -197,29 +197,40 @@ The astah API has no editor for deployment diagrams, so this diagram is drawn on
 
 | Source file | Class | Role |
 | --- | --- | --- |
-| `main.py` | `main_py` (module) | `main()`, the command-line parser, `save_mask()`, the default image path |
-| `main.py` | `BlendingApp` | The application: one method per command (`prepare`, `pattern`, `tune`, `show`) |
-| `configurator.py` | `Configurator` | Reads and writes `config.json`, rebuilds and creates the projectors, saves tuning results |
-| `projector.py` | `Projector` | Pinhole model of one projector, forward and inverse ray tracing, lit area on the screen |
-| `projector.py` | `projector_py` (module) | `intersect_ray_plane()` |
-| `mask_generator.py` | `MaskGenerator` | Type A and Type B masks, masks from a measured overlap, gamma correction |
-| `image_splitter.py` | `ImageSplitter` | Cuts the source image per projector |
-| `image_splitter.py` | `ScreenSimulator` | Simulates the screen with both projectors on |
-| `image_splitter.py` | `image_splitter_py` (module) | `apply_mask()` |
-| `output.py` | `ProjectorOutput` | Abstract parent: full-screen window on one projector |
-| `output.py` | `ImageOutput` | Shows the final blended image |
-| `output.py` | `PatternOutput` | Shows the ruler pattern |
-| `output.py` | `TunerOutput` | Live sliders for overlap and gamma |
+| `main.py` | `main_py` (module) | `main()`, the command-line parser, the default image path |
+| `pbl4_g2/blending_app.py` | `BlendingApp` | The application: one method per command (`prepare`, `pattern`, `tune`, `show`) |
+| `pbl4_g2/blending_app.py` | `blending_app_py` (module) | `save_mask()` |
+| `pbl4_g2/configurator.py` | `Configurator` | Reads and writes `config.json`, rebuilds and creates the projectors, saves tuning results |
+| `pbl4_g2/projector.py` | `Projector` | Pinhole model of one projector, forward and inverse ray tracing, lit area on the screen |
+| `pbl4_g2/projector.py` | `projector_py` (module) | `intersect_ray_plane()` |
+| `pbl4_g2/mask_generator.py` | `MaskGenerator` | Type A and Type B masks, masks from a measured overlap, gamma correction |
+| `pbl4_g2/image_splitter.py` | `ImageSplitter` | Cuts the source image per projector |
+| `pbl4_g2/image_splitter.py` | `image_splitter_py` (module) | `apply_mask()` |
+| `pbl4_g2/screen_simulator.py` | `ScreenSimulator` | Simulates the screen with both projectors on |
+| `pbl4_g2/projector_output.py` | `ProjectorOutput` | Abstract parent: full-screen window on one projector |
+| `pbl4_g2/image_output.py` | `ImageOutput` | Shows the final blended image |
+| `pbl4_g2/pattern_output.py` | `PatternOutput` | Shows the ruler pattern |
+| `pbl4_g2/tuner_output.py` | `TunerOutput` | Live sliders for overlap and gamma |
 
 ## Generating Python code with M+
 
-The class diagrams are made so that M+ (the astah plugin) can generate a Python skeleton from them: every attribute has a starting value and every class has `__init__`.
+The class diagrams are made so that M+ (the astah plugin) can generate a Python skeleton from them: every attribute has a starting value and every class has `__init__`. The code in `image_blending_pbl4/pbl4_g2/` was made this way.
 
-- **Private attributes and operations** are drawn without their leading `_` (`focal`, `step_alpha`), because M+ adds `__` to every private name itself. The generated code therefore says `self.__focal` and `def __step_alpha` where the first version of our code said `self._focal` and `def _step_alpha`.
-- **Static operations** come out as `@classmethod` with a `cls` parameter. They are called the same way as our `@staticmethod`s.
-- Types that are not classes of ours (`str`, `ndarray`, `ArgumentParser`, ...) appear in the astah model as empty classes, because astah creates one for every type name. Do not select them in M+: `ArgumentParser` would otherwise become an empty `argument_parser.py`.
-- `PatternOutput.__test__` is left out: it only stops pytest from treating the class as a test.
-- The **`<<module>>` boxes** (`main_py`, `projector_py`, `image_splitter_py`) are not real classes. M+ would generate a class for each, with the functions as static methods. Leave them out when generating, or delete the generated files and keep the functions as they are in the code.
+How to generate:
+
+1. Open `PBL4_G2_UMLDiagram.asta` in astah and open the **M+** tab in the bottom panel (if there is no bottom panel, turn on *Show/Hide Extra View* in the View or Window menu).
+2. In the `pbl4_g2` package select the 10 classes: `BlendingApp`, `Configurator`, `Projector`, `MaskGenerator`, `ImageSplitter`, `ScreenSimulator`, `ProjectorOutput`, `ImageOutput`, `PatternOutput`, `TunerOutput`.
+3. Choose Python and click **Generate Code**. The target folder is `m_plus_output` (saved in `m_plus.conf`, ignored by git).
+4. Copy the generated files into `image_blending_pbl4/pbl4_g2/`. M+ keeps everything written between `# ˅` and `# ˄`, so after a change to the model only the new or changed members need code.
+
+What M+ does with the model:
+
+- **Private attributes and operations** are drawn without their leading `_` (`focal`, `step_alpha`), because M+ adds `__` to every private name itself: the code has `self.__focal` and `def __step_alpha`.
+- **Static operations** come out as `@classmethod` with a `cls` parameter.
+- **Constructors** get no default values, so the code passes every argument.
+- Types that are not classes of ours (`str`, `ndarray`, `ArgumentParser`, ...) appear in the astah model as empty classes, because astah creates one for every type name. Do not select them: `ArgumentParser` would otherwise become an empty `argument_parser.py`.
+- The **`<<module>>` boxes** (`main_py`, `blending_app_py`, `projector_py`, `image_splitter_py`) are not classes and are not selected. Their functions are written by hand: `build_parser()` and `main()` in `main.py`, the others at the end of the file of the same name in `pbl4_g2/`.
+- `PatternOutput.__test__` from the first version is left out: it only stopped pytest from treating the class as a test.
 
 ## Changing the diagrams
 
@@ -240,7 +251,7 @@ uses        FROM TO
 
 `VIS` is `+` (public) or `-` (private). Lines starting with `#` are comments.
 
-When the Python code changes (a new method, a new class, a renamed attribute), update the matching lines here so the diagrams stay the same as the code.
+To change a class, change it here first, rebuild, generate again with M+ and then write the code for the new parts. If the code was changed directly (a new method, a renamed attribute), update the matching lines here so the diagrams stay the same as the code.
 
 ### layout.txt
 
