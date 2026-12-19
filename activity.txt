@@ -13,44 +13,74 @@
 
 diagram Activity_ShowBlendedImage
 
-lane 100 500 380 270 Left laptop and left projector
-lane 520 500 380 270 Right laptop and right projector
-
 start start 500 40
-action load 500 100 Load config.json and the source image
-decision readable 500 165
-end failed 760 165
-action split 500 235 Split the image into the left and right parts
-action masks 500 305 Build the blending mask for each projector
-action apply 500 375 Apply each mask and save the blended images
-fork both 500 445 700
+action setup 500 100 Connect each projector to its laptop as an extended display
+fork f1 500 160 700
 
-action openL 290 570 Open a full-screen window on the left projector
-action showL 290 640 Show the left blended image
-action closeL 290 710 Close the window when a key is pressed
+lane 60 190 420 110 Left laptop
+lane 520 190 420 110 Right laptop
+action patL 270 250 Show the red ruler (pattern --side left)
+action patR 730 250 Show the blue ruler (pattern --side right)
 
-action openR 710 570 Open a full-screen window on the right projector
-action showR 710 640 Show the right blended image
-action closeR 710 710 Close the window when a key is pressed
+join j1 500 330 700
+action measure 500 390 Measure the room, read the overlap, enter both in config.json on each laptop
+decision again 500 450
+fork f2 500 500 700
 
-join done 500 800 700
-end finish 500 860
+lane 60 530 420 420 Left laptop
+lane 520 530 420 420 Right laptop
+action loadL 270 590 Load config.json and the image (prepare)
+decision readL 270 650
+end failL 440 650
+action splitL 270 720 Split the image by the overlap
+action maskL 270 790 Build the blending masks
+action applyL 270 860 Apply the masks and save the images
+action showL 270 920 Show the left blended half full screen
 
-flow start load
-flow load readable
-flow readable failed : cannot read the image
-flow readable split : image read
-flow split masks
-flow masks apply
-flow apply both
-flow both openL
-flow both openR
-flow openL showL
-flow showL closeL
-flow openR showR
-flow showR closeR
-flow closeL done
-flow closeR done
-flow done finish
+action loadR 730 590 Load config.json and the image (prepare)
+decision readR 730 650
+end failR 900 650
+action splitR 730 720 Split the image by the overlap
+action maskR 730 790 Build the blending masks
+action applyR 730 860 Apply the masks and save the images
+action showR 730 920 Show the right blended half full screen
 
-note 720 230 overlap_px set in config.json: split and mask by the\nmeasured overlap in pixels.\n--geometry: use ray tracing with the Projector model. -> split
+join j2 500 980 700
+decision band 500 1040
+action tune 1400 1040 Fine-tune overlap and gamma (tune), copy the values to the other laptop
+end finish 500 1110
+
+flow start setup
+flow setup f1
+flow f1 patL
+flow f1 patR
+flow patL j1
+flow patR j1
+flow j1 measure
+flow measure again
+flow again f2
+flow f2 loadL
+flow f2 loadR
+
+flow loadL readL
+flow readL failL : cannot read the image
+flow readL splitL : image read
+flow splitL maskL
+flow maskL applyL
+flow applyL showL
+flow showL j2
+
+flow loadR readR
+flow readR failR : cannot read the image
+flow readR splitR : image read
+flow splitR maskR
+flow maskR applyR
+flow applyR showR
+flow showR j2
+
+flow j2 band
+flow band finish : no band visible
+flow band tune : bright or dark band visible
+flow tune again 1400,450
+
+note 980 690 overlap_px set in config.json: split and mask by\nthe measured overlap in pixels.\n--geometry: use ray tracing with the Projector model. -> splitR

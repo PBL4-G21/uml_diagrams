@@ -10,14 +10,15 @@ import java.nio.file.Path;
 import java.util.*;
 
 /**
- * PBL4 G2: adds the use case, activity and deployment diagrams to the astah file
- * that BuildClassDiagrams.java made.
+ * PBL4 G2-1: adds the use case, activity, communication and deployment diagrams to the
+ * astah file that BuildClassDiagrams.java made.
  *
- *   java -cp ASTAH_JARS BuildOtherDiagrams.java usecase.txt activity.txt deployment.txt FILE.asta
+ *   java -cp ASTAH_JARS BuildOtherDiagrams.java usecase.txt activity.txt communication.txt deployment.txt FILE.asta
  *
  * Each text file describes one kind of diagram (see the comments at the top of each file).
- * astah's API has no editor for deployment diagrams, so the deployment diagram is drawn
- * with nodes and artifacts on a class diagram.
+ * astah's API has no editor for deployment or communication diagrams, so the deployment
+ * diagram is drawn with nodes and artifacts on a class diagram, and the communication
+ * diagram with objects (instance specifications), links and message labels.
  */
 public class BuildOtherDiagrams {
 
@@ -29,20 +30,22 @@ public class BuildOtherDiagrams {
     static int warnings = 0;
 
     public static void main(String[] args) throws Throwable {
-        if (args.length != 4) {
-            System.err.println("usage: java -cp ASTAH_JARS BuildOtherDiagrams.java usecase.txt activity.txt deployment.txt FILE.asta");
+        if (args.length != 5) {
+            System.err.println("usage: java -cp ASTAH_JARS BuildOtherDiagrams.java usecase.txt activity.txt communication.txt deployment.txt FILE.asta");
             System.exit(2);
         }
-        List<String> useCase = readLines(args[0]), activity = readLines(args[1]), deployment = readLines(args[2]);
+        List<String> useCase = readLines(args[0]), activity = readLines(args[1]),
+            communication = readLines(args[2]), deployment = readLines(args[3]);
 
         project = AstahAPI.getAstahAPI().getProjectAccessor();
-        project.open(args[3]);
+        project.open(args[4]);
         try {
             TransactionManager.beginTransaction();
             root = project.getProject();
             model = ModelEditorFactory.getBasicModelEditor();
             buildUseCase(useCase);
             buildActivity(activity);
+            buildCommunication(communication);
             buildDeployment(deployment);
             TransactionManager.endTransaction();
             project.save();
@@ -265,6 +268,40 @@ public class BuildOtherDiagrams {
         bend(line, link, from, to, bendPoints(line, w, 3));
     }
 
+    // ------------------------------------------------------------------ communication diagram
+
+    static void buildCommunication(List<String> lines) throws Exception {
+        ClassDiagramEditor d = project.getDiagramEditorFactory().getClassDiagramEditor();
+        shown.clear();
+        for (String line : lines) {
+            String kind = text(line).split("\\s+")[0];
+            switch (kind) {
+                case "diagram" -> {
+                    String[] w = words(line, 2, "diagram NAME");
+                    d.createClassDiagram(root, w[1]);
+                    System.out.println("== " + w[1]);
+                }
+                case "object" -> {
+                    String[] w = words(line, 5, "object ID x y NAME");
+                    INodePresentation p = d.createInstanceSpecification(w[4], at(num(line, w[2]), num(line, w[3])));
+                    try { p.setProperty("slot_visibility", "false"); } catch (Exception ignored) { }
+                    remember(line, w[1], p);
+                    System.out.printf("  %-10s x %5.0f - %5.0f   y %5.0f - %5.0f%n", w[1], left(p), right(p), top(p), bottom(p));
+                }
+                case "link" -> {
+                    String[] w = words(line, 3, "link A B");
+                    d.createInstanceSpecificationLink(find(line, w[1]), find(line, w[2]));
+                }
+                case "message" -> {
+                    String[] w = words(line, 4, "message x y TEXT");
+                    d.createText(w[3], at(num(line, w[1]), num(line, w[2])));
+                }
+                case "note" -> note(line, d);
+                default -> throw error(line, "unknown line in the communication file");
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ deployment diagram
 
     static void buildDeployment(List<String> lines) throws Exception {
@@ -328,6 +365,16 @@ public class BuildOtherDiagrams {
                         link = d.createLinkPresentation(as, pb, pa);
                     }
                     bend(line, link, pa, pb, List.of());
+                    // No reading-direction triangle, and the label beside the line, not on it.
+                    Point2D[] pts = link.getAllPoints();
+                    Point2D a = pts[0], b = pts[1];
+                    try {
+                        link.setProperty("name_direction_visibility", "false");
+                        link.setProperty("name.point.x", String.valueOf((a.getX() + b.getX()) / 2 + 10));
+                        link.setProperty("name.point.y", String.valueOf((a.getY() + b.getY()) / 2 - 8));
+                    } catch (Exception x) {
+                        warn(line, "could not move the label of the line");
+                    }
                 }
                 case "note" -> note(line, d);
                 default -> throw error(line, "unknown line in the deployment file");

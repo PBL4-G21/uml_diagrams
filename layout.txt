@@ -27,9 +27,9 @@ place ScreenSimulator 640 340 names-only
 place ImageOutput 1100 340 names-only
 place PatternOutput 1300 340 names-only
 place TunerOutput 1500 340 names-only
-place Projector 340 520 names-only
+place Projector 440 520 names-only
 place ProjectorOutput 1300 520 names-only
-place projector_py 340 640 names-only
+place projector_py 440 640 names-only
 
 connect main_py BlendingApp 940,120
 connect BlendingApp main_py 1020,120
@@ -44,17 +44,17 @@ connect BlendingApp ImageOutput 1025,260 1180,260
 connect BlendingApp PatternOutput 1040,245 1380,245
 connect BlendingApp TunerOutput 1055,230 1580,230
 
-connect Configurator Projector 120,470 355,470
-connect MaskGenerator Projector 320,430 390,430
-connect ImageSplitter Projector 520,430 450,430
-connect ScreenSimulator Projector 720,470 485,470
+connect Configurator Projector 120,600 470,600
+connect MaskGenerator Projector 320,535
+connect ImageSplitter Projector 520,470 470,470
+connect ScreenSimulator Projector 720,470 590,470
 connect Projector projector_py
 
 connect ImageOutput ProjectorOutput 1180,535
 connect PatternOutput ProjectorOutput
 connect TunerOutput ProjectorOutput 1580,535
 
-note 600 640 Names only. <<module>> boxes hold the functions that are\nnot inside a class (main.py, projector.py, image_splitter.py).\nTunerOutput also uses MaskGenerator: see Class_AppOutput.
+note 700 640 Names only. <<module>> boxes hold the functions that are\nnot inside a class (main.py, projector.py, image_splitter.py).\nTunerOutput also uses MaskGenerator: see Class_AppOutput.
 
 # ======================================================================
 # 2. The geometry and image calculation, with all attributes and operations
