@@ -7,9 +7,9 @@
 #     attr [static] VIS name : type = start value
 #     op   [static] [abstract] VIS name(param : type, ...) : return type
 #   VIS is + (public) or - (private: Python names that start with _)
-#   Private ATTRIBUTES are written without the leading _ (here: focal, pixel_pitch),
-#   because M+ adds __ to private attributes itself (self.__focal). Private OPERATIONS
-#   keep their Python name (_step_alpha), because M+ uses operation names as written.
+#   Private attributes and operations are written without the leading _ (focal,
+#   step_alpha), because M+ adds __ to every private name itself (self.__focal,
+#   def __step_alpha).
 #   PatternOutput.__test__ (only there to stop pytest) is left out.
 #
 # Functions that are not inside a class (module-level functions) are put into a
@@ -79,10 +79,10 @@ class MaskGenerator
   attr + gamma : float = 1.0
   op + __init__(projectors : list, gamma : float) : None
   op + generate(mask_type : str) : dict
-  op - _step_alpha(proj : Projector, points : ndarray) : ndarray
-  op - _smooth_alpha(proj : Projector, points : ndarray) : ndarray
-  op static - _is_lit_by(proj : Projector, points : ndarray) : ndarray
-  op static - _edge_distance(proj : Projector, points : ndarray) : ndarray
+  op - step_alpha(proj : Projector, points : ndarray) : ndarray
+  op - smooth_alpha(proj : Projector, points : ndarray) : ndarray
+  op static - is_lit_by(proj : Projector, points : ndarray) : ndarray
+  op static - edge_distance(proj : Projector, points : ndarray) : ndarray
   op + apply_gamma(alpha : ndarray) : ndarray
   op static + from_overlap_pixels(width : int, height : int, overlap_px : int, gamma : float) : dict
 

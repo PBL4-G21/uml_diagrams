@@ -188,7 +188,7 @@ The astah API has no editor for deployment diagrams, so this diagram is drawn on
 | Dashed arrow `<<create>>` | **Dependency**: the class makes an object of the other class inside a method | BlendingApp → MaskGenerator |
 | Dashed arrow `<<use>>` | **Dependency**: the class calls the other one (a static method or a function) | TunerOutput → MaskGenerator |
 | `1`, `2`, `1..*`, `2..*` | **Multiplicity**: how many objects are at that end | MaskGenerator needs at least two projectors (`2..*`) |
-| `+` / `-` | public / private (Python names that start with `_`; private attributes are drawn without the `_`, see M+ below) | `- focal : float` |
+| `+` / `-` | public / private (Python names that start with `_`; drawn without the `_`, see M+ below) | `- focal : float` |
 | Underlined member | static (class-level) attribute or operation | `+ from_overlap_pixels(...)` |
 | *Italic* name | abstract class or abstract operation | *ProjectorOutput*, *run()* |
 | `<<module>>` | functions of a Python file that are not inside a class | `main_py` |
@@ -215,8 +215,9 @@ The astah API has no editor for deployment diagrams, so this diagram is drawn on
 
 The class diagrams are made so that M+ (the astah plugin) can generate a Python skeleton from them: every attribute has a starting value and every class has `__init__`.
 
-- **Private attributes** are drawn without their leading `_` (`focal`, `pixel_pitch`), because M+ adds `__` to private attributes itself. The generated code therefore says `self.__focal` where our code says `self._focal`.
-- **Private operations** keep their Python name (`_step_alpha`), because M+ uses operation names as written.
+- **Private attributes and operations** are drawn without their leading `_` (`focal`, `step_alpha`), because M+ adds `__` to every private name itself. The generated code therefore says `self.__focal` and `def __step_alpha` where the first version of our code said `self._focal` and `def _step_alpha`.
+- **Static operations** come out as `@classmethod` with a `cls` parameter. They are called the same way as our `@staticmethod`s.
+- Types that are not classes of ours (`str`, `ndarray`, `ArgumentParser`, ...) appear in the astah model as empty classes, because astah creates one for every type name. Do not select them in M+: `ArgumentParser` would otherwise become an empty `argument_parser.py`.
 - `PatternOutput.__test__` is left out: it only stops pytest from treating the class as a test.
 - The **`<<module>>` boxes** (`main_py`, `projector_py`, `image_splitter_py`) are not real classes. M+ would generate a class for each, with the functions as static methods. Leave them out when generating, or delete the generated files and keep the functions as they are in the code.
 
