@@ -1,6 +1,6 @@
 # model.txt - what is in each class of the PBL4 G2 program, and how the classes are related.
-# Read by BuildClassDiagrams.java. Written from our own code (main.py, configurator.py,
-# projector.py, mask_generator.py, image_splitter.py, output.py).
+# Read by BuildClassDiagrams.java. Written from our own code: main.py and the pbl4_g2
+# package (one file per class, generated with M+ from this model and then filled in).
 #
 # A class:
 #   class NAME [abstract] [<<stereotype>>]
@@ -13,7 +13,8 @@
 #   PatternOutput.__test__ (only there to stop pytest) is left out.
 #
 # Functions that are not inside a class (module-level functions) are put into a
-# <<module>> box named after their file, e.g. main_py for main.py.
+# <<module>> box named after their file, e.g. main_py for main.py,
+# blending_app_py for pbl4_g2/blending_app.py.
 #
 # Relations (after all classes):
 #   association FROM TO role multiplicity   FROM keeps TO in an attribute called role
@@ -24,9 +25,11 @@
 # ---------- main.py ----------
 class main_py <<module>>
   attr static + ORIGINAL : str = "images/original/panorama_lake.jpg"
-  op static + save_mask(path : str, mask : ndarray) : None
   op static + build_parser() : ArgumentParser
   op static + main(argv : list) : int
+
+class blending_app_py <<module>>
+  op static + save_mask(path : str, mask : ndarray) : None
 
 class BlendingApp
   attr + output_dir : str = "images"
@@ -156,7 +159,7 @@ creates BlendingApp ImageOutput
 creates BlendingApp PatternOutput
 creates BlendingApp TunerOutput
 
-uses BlendingApp main_py
+uses BlendingApp blending_app_py
 uses BlendingApp image_splitter_py
 uses Projector projector_py
 uses TunerOutput MaskGenerator
