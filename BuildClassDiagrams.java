@@ -13,7 +13,7 @@ import java.nio.file.Path;
 import java.util.*;
 
 /**
- * PBL4 G2: makes the UML class diagrams of our program as an astah file.
+ * PBL4 G2-1: makes the UML class diagrams of our program as an astah file.
  *
  *   java -cp ASTAH_JARS BuildClassDiagrams.java model.txt layout.txt OUTPUT.asta
  *
@@ -189,7 +189,7 @@ public class BuildClassDiagrams {
             case "inherits" -> e = model.createGeneralization(from, to, "");
             case "creates", "uses" -> {
                 IDependency d = model.createDependency(to, from, ""); // supplier TO, client FROM
-                if (w[0].equals("creates")) d.addStereotype("create");
+                d.addStereotype(w[0].equals("creates") ? "create" : "use");
                 e = d;
             }
             default -> throw error(line, "unknown relation " + w[0]);

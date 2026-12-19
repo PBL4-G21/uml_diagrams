@@ -1,8 +1,8 @@
-# PBL4 G2 – UML Diagrams
+# PBL4 G2-1 – UML Diagrams
 
-UML diagrams of the **PBL4 G2 two-projector alpha blending** program: class diagrams, a use case diagram, an activity diagram and a deployment diagram.
+UML diagrams of the **PBL4 G2-1 two-projector alpha blending** program: class diagrams, a use case diagram, an activity diagram, a communication diagram and a deployment diagram.
 
-The program drives two projectors that light one flat screen and overlap in the middle. It builds a blending mask for each projector so the overlap strip has the same brightness as the rest of the image. This repository describes the program's classes, what the operator does with it, how an image goes from the file to the projectors, and which software runs on which machine.
+The program drives two projectors that light one flat screen and overlap in the middle. It builds a blending mask for each projector so the overlap strip has the same brightness as the rest of the image. This repository describes the program's classes, what the operator does with it, how an image goes from the file to the projectors, which objects call each other, and which software runs on which machine.
 
 The diagrams are not drawn by hand. They are **generated** from text files with the astah API, so the drawings always match the descriptions and can be rebuilt at any time with one command.
 
@@ -12,9 +12,10 @@ The diagrams are not drawn by hand. They are **generated** from text files with 
 - [How to build the diagrams](#how-to-build-the-diagrams)
 - [How the diagrams are made](#how-the-diagrams-are-made)
 - [Class diagrams](#class-diagrams)
-- [Use case, activity and deployment diagrams](#use-case-activity-and-deployment-diagrams)
+- [Use case, activity, communication and deployment diagrams](#use-case-activity-communication-and-deployment-diagrams)
 - [How to read the notation](#how-to-read-the-notation)
 - [Classes and their roles](#classes-and-their-roles)
+- [Generating Python code with M+](#generating-python-code-with-m)
 - [Changing the diagrams](#changing-the-diagrams)
 
 ## Files
@@ -25,13 +26,14 @@ The diagrams are not drawn by hand. They are **generated** from text files with 
 | `layout.txt` | **Where** it is drawn: one block per diagram, the position of every box and the bend points of every line |
 | `usecase.txt` | The use case diagram: actor, use cases, includes and extends |
 | `activity.txt` | The activity diagram: actions, decisions, fork and join, flows |
+| `communication.txt` | The communication diagram: objects, links and numbered messages |
 | `deployment.txt` | The deployment diagram: machines, software and files, connections |
 | `BuildClassDiagrams.java` | Reads `model.txt` and `layout.txt` and creates the astah project with the class diagrams |
-| `BuildOtherDiagrams.java` | Opens that project and adds the use case, activity and deployment diagrams |
+| `BuildOtherDiagrams.java` | Opens that project and adds the use case, activity, communication and deployment diagrams |
 | `build.sh` | Runs both Java programs and exports one PNG per diagram |
-| `PBL4_G2_ClassDiagram.asta` | Generated astah project with all diagrams (open it in astah) |
+| `PBL4_G2_UMLDiagram.asta` | Generated astah project with all diagrams (open it in astah) |
 | `Class_Overview.png`, `Class_Geometry.png`, `Class_AppOutput.png` | Generated pictures of the three class diagrams |
-| `UseCase.png`, `Activity_ShowBlendedImage.png`, `Deployment.png` | Generated pictures of the other diagrams |
+| `UseCase.png`, `Activity_ShowBlendedImage.png`, `Communication_PrepareAndShow.png`, `Deployment.png` | Generated pictures of the other diagrams |
 
 ## How to build the diagrams
 
@@ -50,8 +52,8 @@ sh build.sh
 The script:
 
 1. checks that astah and Java are installed,
-2. runs `BuildClassDiagrams.java` with the astah API, which creates `PBL4_G2_ClassDiagram.asta` with the class diagrams,
-3. runs `BuildOtherDiagrams.java`, which opens the same file and adds the use case, activity and deployment diagrams,
+2. runs `BuildClassDiagrams.java` with the astah API, which creates `PBL4_G2_UMLDiagram.asta` with the class diagrams,
+3. runs `BuildOtherDiagrams.java`, which opens the same file and adds the use case, activity, communication and deployment diagrams,
 4. exports every diagram as a PNG with astah's command-line tool.
 
 While it runs, it prints the real position and size of every box, for example:
@@ -76,7 +78,7 @@ our Python code ──(read and written down)──► model.txt ─┐
 
 1. **model.txt was written from the source code.** Every class in `main.py`, `configurator.py`, `projector.py`, `mask_generator.py`, `image_splitter.py` and `output.py` was read, and its attributes (with their starting values) and operations (with parameter and return types) were listed. Each attribute has a starting value and each class has `__init__`, as in the code.
 2. **Functions outside classes** (for example `save_mask()` in `main.py`) have no class in Python. They are drawn as boxes with the stereotype `<<module>>`, named after their file: `main_py`, `projector_py`, `image_splitter_py`.
-3. **Relations were taken from how the code uses other classes**: an object kept in an attribute is an association, a subclass is a generalization, an object made inside a method is a `<<create>>` dependency, and a call to a static method or module function is a plain dependency.
+3. **Relations were taken from how the code uses other classes**: an object kept in an attribute is an association, a subclass is a generalization, an object made inside a method is a `<<create>>` dependency, and a call to a static method or module function is a `<<use>>` dependency.
 4. **layout.txt places the boxes and routes the lines.** All lines are drawn with right angles, and the routes were adjusted so that lines do not cross each other or run through other boxes. Where several lines meet one class, each one enters from its own side or point.
 5. **BuildClassDiagrams.java** creates the classes first (so every class can be used as a type), then the members and relations, then each diagram. It computes where each line meets a box from the bend points, so `layout.txt` only lists the corners.
 6. **build.sh** saves the project and exports the pictures.
@@ -119,9 +121,9 @@ The program's entry point and everything shown full screen, with all attributes 
   - **PatternOutput** – the ruler pattern for measuring the overlap,
   - **TunerOutput** – live sliders for the overlap and gamma; it uses **MaskGenerator** to recompute the mask while the sliders move.
 
-## Use case, activity and deployment diagrams
+## Use case, activity, communication and deployment diagrams
 
-These three diagrams are made by `BuildOtherDiagrams.java` from `usecase.txt`, `activity.txt` and `deployment.txt`, in the same way as the class diagrams: each text file lists the elements with their positions, and the program draws them.
+These four diagrams are made by `BuildOtherDiagrams.java` from `usecase.txt`, `activity.txt`, `communication.txt` and `deployment.txt`, in the same way as the class diagrams: each text file lists the elements with their positions, and the program draws them.
 
 ### UseCase – what the operator does with the system
 
@@ -139,16 +141,32 @@ The **Operator** is the only actor. The box is the whole multi-projector blendin
 
 ![Activity_ShowBlendedImage](Activity_ShowBlendedImage.png)
 
-The flow of one image through the program:
+The whole job in the room, from cabling to the finished picture. The two boxes are the two laptops: they work in parallel and are not connected, so each one does its own steps.
 
-1. Load `config.json` and the source image. If the image cannot be read, the program stops.
-2. Split the image into the left and right parts.
-3. Build the blending mask for each projector.
-4. Apply each mask and save the blended images.
-5. **Fork:** the two sides now run in parallel, each on its own laptop and projector (the two boxes). Each side opens a full-screen window on its projector, shows its blended image and closes the window when a key is pressed.
-6. **Join:** the work is finished when both sides are done.
+1. Connect each projector to its laptop as an extended display.
+2. **Fork:** each laptop shows its ruler (`pattern --side left` in red, `pattern --side right` in blue). **Join** when both are on the screen.
+3. Measure the room and read the overlap from the rulers, and enter both in `config.json` on each laptop.
+4. **Fork:** each laptop runs `prepare` and then `show` for its own side: load `config.json` and the image (stop if the image cannot be read), split the image by the overlap, build the masks, apply them and save the images, and show its blended half full screen.
+5. **Join**, then look at the screen. If a bright or dark band is still visible, fine-tune the overlap and gamma (`tune`), copy the values to the other laptop, and go back to step 4. Otherwise the job is done.
 
 The note explains the two ways of splitting and masking: with the overlap in pixels measured in the room (`overlap_px` in `config.json`), or with ray tracing through the Projector model (`--geometry`).
+
+### Communication_PrepareAndShow – which objects call each other
+
+![Communication_PrepareAndShow](Communication_PrepareAndShow.png)
+
+What happens inside one laptop when it runs `prepare` (measured mode) and then `show`. The numbers give the order of the calls; `1.x` are the calls made while doing call `1`.
+
+1. `main()` calls **app : BlendingApp** `prepare(image_path)`.
+   - 1.1 app reads `gamma()`, `overlap_px()` and `resolution()` from **config : Configurator**.
+   - 1.2 app asks **MaskGenerator** for the masks (`from_overlap_pixels`, a static method).
+   - 1.3 app asks **ImageSplitter** to cut the image (`split_by_overlap`, a static method).
+   - 1.4 app multiplies each part by its mask with `apply_mask()` from **image_splitter_py**.
+   - 1.5 app asks **ScreenSimulator** for the before/after previews (`render_measured`).
+2. `main()` calls app `show(side, offset_x)`.
+   - 2.1 app creates **out : ImageOutput** for its side, and 2.2 calls `run()`, which opens the window, shows the image, waits for a key and closes the window.
+
+Both laptops run the same calls, the left one with `side = left` and the right one with `side = right`. astah's API has no editor for communication diagrams, so this diagram is drawn with objects (instance specifications), links and text labels for the messages.
 
 ### Deployment – which software runs on which machine
 
@@ -168,9 +186,9 @@ The astah API has no editor for deployment diagrams, so this diagram is drawn on
 | Solid line with an open arrow, role name and number | **Association**: the class keeps the other object in an attribute | BlendingApp `+ projectors` `2` Projector |
 | Solid line with a hollow triangle | **Generalization** (inheritance): the class is a subclass | ImageOutput → ProjectorOutput |
 | Dashed arrow `<<create>>` | **Dependency**: the class makes an object of the other class inside a method | BlendingApp → MaskGenerator |
-| Dashed arrow without a label | **Dependency**: the class calls the other one (a static method or a function) | TunerOutput → MaskGenerator |
+| Dashed arrow `<<use>>` | **Dependency**: the class calls the other one (a static method or a function) | TunerOutput → MaskGenerator |
 | `1`, `2`, `1..*`, `2..*` | **Multiplicity**: how many objects are at that end | MaskGenerator needs at least two projectors (`2..*`) |
-| `+` / `-` | public / private (Python names that start with `_`) | `- _focal : float` |
+| `+` / `-` | public / private (Python names that start with `_`; private attributes are drawn without the `_`, see M+ below) | `- focal : float` |
 | Underlined member | static (class-level) attribute or operation | `+ from_overlap_pixels(...)` |
 | *Italic* name | abstract class or abstract operation | *ProjectorOutput*, *run()* |
 | `<<module>>` | functions of a Python file that are not inside a class | `main_py` |
@@ -192,6 +210,15 @@ The astah API has no editor for deployment diagrams, so this diagram is drawn on
 | `output.py` | `ImageOutput` | Shows the final blended image |
 | `output.py` | `PatternOutput` | Shows the ruler pattern |
 | `output.py` | `TunerOutput` | Live sliders for overlap and gamma |
+
+## Generating Python code with M+
+
+The class diagrams are made so that M+ (the astah plugin) can generate a Python skeleton from them: every attribute has a starting value and every class has `__init__`.
+
+- **Private attributes** are drawn without their leading `_` (`focal`, `pixel_pitch`), because M+ adds `__` to private attributes itself. The generated code therefore says `self.__focal` where our code says `self._focal`.
+- **Private operations** keep their Python name (`_step_alpha`), because M+ uses operation names as written.
+- `PatternOutput.__test__` is left out: it only stops pytest from treating the class as a test.
+- The **`<<module>>` boxes** (`main_py`, `projector_py`, `image_splitter_py`) are not real classes. M+ would generate a class for each, with the functions as static methods. Leave them out when generating, or delete the generated files and keep the functions as they are in the code.
 
 ## Changing the diagrams
 
@@ -225,7 +252,7 @@ note x y TEXT [-> CLASS]        a note; \n starts a new line; "-> CLASS" ties it
 
 `x` grows to the right and `y` grows downwards. The line goes straight from the box to the first corner and from the last corner to the other box, so a corner like `480,135` makes a line leave one box, turn at (480, 135) and enter the other box at a right angle. Without corners, the line is straight when the two boxes are above each other or side by side.
 
-### usecase.txt, activity.txt, deployment.txt
+### usecase.txt, activity.txt, communication.txt, deployment.txt
 
 Each file explains its own lines in the comment at the top. In short:
 
@@ -238,6 +265,9 @@ link ACTOR CASE                      include A B                extend A B
 lane x y width height TITLE          start ID x y               end ID x y
 action ID x y TEXT                   decision ID x y            fork ID x y width
 join ID x y width                    flow A B [x,y ...] [: GUARD]
+
+# communication.txt
+object ID x y NAME                   link A B                   message x y TEXT
 
 # deployment.txt
 device ID x y width height NAME      node ID x y width height NAME
